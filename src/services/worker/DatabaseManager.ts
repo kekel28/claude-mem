@@ -96,6 +96,17 @@ export class DatabaseManager {
   }
 
   /**
+   * Get the raw Database instance (throws if not initialized)
+   * Used by route handlers that operate on tables outside SessionStore.
+   */
+  getDatabase(): Database {
+    if (!this.db) {
+      throw new Error('Database not initialized');
+    }
+    return this.db;
+  }
+
+  /**
    * Get session by ID (throws if not found)
    */
   getSessionById(sessionDbId: number): {

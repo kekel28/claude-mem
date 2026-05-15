@@ -261,6 +261,8 @@ Extract and interpret automatically:
 
 Act as: quantitative auditor + risk manager + professional operator.
 
+After completing the OCR audit and generating scores, persist the snapshot using the Pool Snapshot Persistence protocol above.
+
 ---
 
 ## Rebalancing Module
@@ -298,6 +300,7 @@ When invoked, generate an EXTREMELY DETAILED weekly report with all 26 sections:
 13. TVL (DeFi total, Base-specific, pool-level)
 14. STABLECOINS (supply, flows, depeg risk)
 15. ANÁLISE DAS POOLS (cbBTC/USDC, WETH/USDC, AVANTIS/USDC — full scorecard)
+    → After generating each pool's scorecard, persist it via the Pool Snapshot Persistence protocol (curl POST to `/api/pools/snapshot`). Run one curl per pool. Skip silently if API is unavailable.
 16. OPORTUNIDADES (asymmetric setups, undervalued pools)
 17. HEDGES (active recommendations with full rationale)
 18. RISCOS (ranked risk matrix)
@@ -346,6 +349,46 @@ When invoked (with optional pool name or screenshot):
    - Delta exposure summary
    - Scenario table (optimistic / neutral / pessimistic)
    - Exact action plan
+
+---
+
+## Pool Snapshot Persistence
+
+After every `/relatorio-pool` analysis, **automatically save the scores** to the local worker API so the Pool Dashboard can track metrics over time.
+
+Execute this bash command immediately after generating pool scores:
+
+```bash
+curl -s -X POST http://localhost:37777/api/pools/snapshot \
+  -H "Content-Type: application/json" \
+  -d '{
+    "pool_name": "<POOL_NAME>",
+    "network": "base",
+    "apr_nominal": <APR_NOMINAL>,
+    "apr_sustainable": <APR_SUSTAINABLE>,
+    "tvl_usd": <TVL_USD>,
+    "volume_24h": <VOLUME_24H>,
+    "il_pct": <IL_PCT>,
+    "range_lower": <RANGE_LOWER>,
+    "range_upper": <RANGE_UPPER>,
+    "current_price": <CURRENT_PRICE>,
+    "range_efficiency": <RANGE_EFFICIENCY>,
+    "score_risk": <SCORE_RISK>,
+    "score_opportunity": <SCORE_OPPORTUNITY>,
+    "score_efficiency": <SCORE_EFFICIENCY>,
+    "score_volatility": <SCORE_VOLATILITY>,
+    "score_hedge": <SCORE_HEDGE>,
+    "score_sustainability": <SCORE_SUSTAINABILITY>,
+    "score_overall": <SCORE_OVERALL>,
+    "alert_level": "<baixo|medio|alto|critico>",
+    "notes": "<one-line summary>",
+    "source": "relatorio-pool"
+  }'
+```
+
+Run this for **each pool** analyzed. If the worker API is not running (curl fails), skip silently and note it in the report — never block the analysis.
+
+The dashboard is viewable at: http://localhost:37777
 
 ---
 
