@@ -41,6 +41,7 @@ export class MigrationRunner {
     this.rebuildPendingMessagesForSelfHealingClaim();
     this.addObservationsUniqueContentHashIndex();
     this.addObservationsMetadataColumn();
+    this.createPoolSnapshotsTable();
   }
 
   /**
@@ -1204,6 +1205,61 @@ export class MigrationRunner {
       }
       throw new Error(`Migration 29 failed: ${String(error)}`);
     }
+  }
+
+  /**
+   * Create pool_snapshots table for DeFi pool metrics (migration 31).
+   *
+   * Persists snapshots captured by the defi-quant skill so that pool
+   * performance history survives across claude-mem sessions.
+   */
+  private createPoolSnapshotsTable(): void {
+    const MIGRATION_VERSION = 31;
+    const exists = this.db.query<SchemaVersion, []>(
+      'SELECT version FROM schema_versions WHERE version = ?'
+    ).get(MIGRATION_VERSION);
+    if (exists) return;
+
+    this.db.run(`
+      CREATE TABLE IF NOT EXISTS pool_snapshots (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        pool_name         TEXT    NOT NULL,
+        network           TEXT    NOT NULL DEFAULT 'base',
+        snapshot_date     TEXT    NOT NULL,
+        snapshot_epoch    INTEGER NOT NULL,
+        apr_nominal       REAL,
+        apr_sustainable   REAL,
+        tvl_usd           REAL,
+        volume_24h        REAL,
+        fee_rate          REAL,
+        il_pct            REAL,
+        range_lower       REAL,
+        range_upper       REAL,
+        current_price     REAL,
+        range_efficiency  REAL,
+        score_risk        INTEGER,
+        score_opportunity INTEGER,
+        score_efficiency  INTEGER,
+        score_volatility  INTEGER,
+        score_hedge       INTEGER,
+        score_sustainability INTEGER,
+        score_overall     INTEGER,
+        alert_level       TEXT    CHECK(alert_level IN ('baixo','medio','alto','critico') OR alert_level IS NULL),
+        notes             TEXT,
+        raw_report        TEXT,
+        source            TEXT    NOT NULL DEFAULT 'manual',
+        created_at_epoch  INTEGER NOT NULL
+      )
+    `);
+
+    this.db.run(`CREATE INDEX IF NOT EXISTS idx_pool_snapshots_name    ON pool_snapshots(pool_name)`);
+    this.db.run(`CREATE INDEX IF NOT EXISTS idx_pool_snapshots_date    ON pool_snapshots(snapshot_epoch DESC)`);
+    this.db.run(`CREATE INDEX IF NOT EXISTS idx_pool_snapshots_overall ON pool_snapshots(score_overall)`);
+
+    this.db.run(
+      `INSERT INTO schema_versions (version, applied_at) VALUES (?, ?)`,
+      [MIGRATION_VERSION, new Date().toISOString()]
+    );
   }
 
   /**

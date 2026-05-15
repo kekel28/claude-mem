@@ -187,3 +187,39 @@ CREATE TABLE IF NOT EXISTS observation_feedback (
 );
 CREATE INDEX IF NOT EXISTS idx_feedback_observation ON observation_feedback(observation_id);
 CREATE INDEX IF NOT EXISTS idx_feedback_signal      ON observation_feedback(signal_type);
+
+-- ─────────────────────────────────────────────────────────────────────
+-- pool_snapshots: DeFi pool metrics captured by the defi-quant skill.
+-- ─────────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS pool_snapshots (
+  id                INTEGER PRIMARY KEY AUTOINCREMENT,
+  pool_name         TEXT    NOT NULL,
+  network           TEXT    NOT NULL DEFAULT 'base',
+  snapshot_date     TEXT    NOT NULL,
+  snapshot_epoch    INTEGER NOT NULL,
+  apr_nominal       REAL,
+  apr_sustainable   REAL,
+  tvl_usd           REAL,
+  volume_24h        REAL,
+  fee_rate          REAL,
+  il_pct            REAL,
+  range_lower       REAL,
+  range_upper       REAL,
+  current_price     REAL,
+  range_efficiency  REAL,
+  score_risk        INTEGER,
+  score_opportunity INTEGER,
+  score_efficiency  INTEGER,
+  score_volatility  INTEGER,
+  score_hedge       INTEGER,
+  score_sustainability INTEGER,
+  score_overall     INTEGER,
+  alert_level       TEXT    CHECK(alert_level IN ('baixo','medio','alto','critico') OR alert_level IS NULL),
+  notes             TEXT,
+  raw_report        TEXT,
+  source            TEXT    NOT NULL DEFAULT 'manual',
+  created_at_epoch  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pool_snapshots_name    ON pool_snapshots(pool_name);
+CREATE INDEX IF NOT EXISTS idx_pool_snapshots_date    ON pool_snapshots(snapshot_epoch DESC);
+CREATE INDEX IF NOT EXISTS idx_pool_snapshots_overall ON pool_snapshots(score_overall);
