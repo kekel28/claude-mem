@@ -3,6 +3,7 @@ import { Header } from './components/Header';
 import { Feed } from './components/Feed';
 import { ContextSettingsModal } from './components/ContextSettingsModal';
 import { LogsDrawer } from './components/LogsModal';
+import { PoolDashboard } from './components/PoolDashboard';
 import { useSSE } from './hooks/useSSE';
 import { useSettings } from './hooks/useSettings';
 import { useStats } from './hooks/useStats';
@@ -11,7 +12,10 @@ import { useTheme } from './hooks/useTheme';
 import { Observation, Summary, UserPrompt } from './types';
 import { mergeAndDeduplicateByProject } from './utils/data';
 
+type ActiveTab = 'memory' | 'pools';
+
 export function App() {
+  const [activeTab, setActiveTab] = useState<ActiveTab>('memory');
   const [currentFilter, setCurrentFilter] = useState('');
   const [currentSource, setCurrentSource] = useState('all');
   const [contextPreviewOpen, setContextPreviewOpen] = useState(false);
@@ -124,14 +128,49 @@ export function App() {
         onContextPreviewToggle={toggleContextPreview}
       />
 
-      <Feed
-        observations={allObservations}
-        summaries={allSummaries}
-        prompts={allPrompts}
-        onLoadMore={handleLoadMore}
-        isLoading={pagination.observations.isLoading || pagination.summaries.isLoading || pagination.prompts.isLoading}
-        hasMore={pagination.observations.hasMore || pagination.summaries.hasMore || pagination.prompts.hasMore}
-      />
+      {/* Tab switcher */}
+      <div style={{
+        display: 'flex',
+        gap: '4px',
+        padding: '12px 24px 0',
+        borderBottom: '1px solid var(--color-surface)',
+        background: 'var(--color-bg)',
+      }}>
+        {(['memory', 'pools'] as ActiveTab[]).map(tab => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            style={{
+              background: 'none',
+              border: 'none',
+              borderBottom: activeTab === tab ? '2px solid var(--color-accent)' : '2px solid transparent',
+              padding: '6px 14px',
+              fontSize: '13px',
+              fontWeight: activeTab === tab ? 600 : 400,
+              color: activeTab === tab ? 'var(--color-text)' : 'var(--color-muted)',
+              cursor: 'pointer',
+              textTransform: 'capitalize',
+              marginBottom: '-1px',
+              transition: 'color 0.15s, border-color 0.15s',
+            }}
+          >
+            {tab === 'memory' ? 'Memory' : 'Pools'}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'memory' && (
+        <Feed
+          observations={allObservations}
+          summaries={allSummaries}
+          prompts={allPrompts}
+          onLoadMore={handleLoadMore}
+          isLoading={pagination.observations.isLoading || pagination.summaries.isLoading || pagination.prompts.isLoading}
+          hasMore={pagination.observations.hasMore || pagination.summaries.hasMore || pagination.prompts.hasMore}
+        />
+      )}
+
+      {activeTab === 'pools' && <PoolDashboard />}
 
       <ContextSettingsModal
         isOpen={contextPreviewOpen}
