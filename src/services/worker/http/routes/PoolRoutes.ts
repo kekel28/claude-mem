@@ -61,7 +61,7 @@ export class PoolRoutes extends BaseRouteHandler {
     const id = insertPoolSnapshot(this.db, {
       ...body,
       snapshot_date: body.snapshot_date ?? now.toISOString().slice(0, 10),
-      snapshot_epoch: Math.floor(now.getTime() / 1000),
+      snapshot_epoch: now.getTime(),
     });
     res.status(201).json({ id });
   }

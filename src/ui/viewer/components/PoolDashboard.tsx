@@ -23,8 +23,7 @@ interface PoolSnapshot {
   alert_level?: 'baixo' | 'medio' | 'alto' | 'critico';
   notes?: string;
   source?: string;
-  created_at?: string;
-  snapshot_at?: string;
+  created_at_epoch?: number;
 }
 
 function scoreColor(score: number | undefined): string {
@@ -68,13 +67,9 @@ function formatUSD(n: number | undefined): string {
   return `$${n.toFixed(2)}`;
 }
 
-function formatTimestamp(ts: string | undefined): string {
-  if (!ts) return '—';
-  try {
-    return new Date(ts).toLocaleString();
-  } catch {
-    return ts;
-  }
+function formatTimestamp(epoch: number | undefined): string {
+  if (!epoch) return '—';
+  return new Date(epoch).toLocaleString();
 }
 
 interface ScoreBarProps {
@@ -212,7 +207,7 @@ function PoolHistoryTable({ history, onClose }: PoolHistoryTableProps) {
               <tbody>
                 {history.map((snap, i) => (
                   <tr key={i} style={{ background: i % 2 === 0 ? 'transparent' : 'var(--color-bg)' }}>
-                    <td style={tdStyle}>{formatTimestamp(snap.snapshot_at || snap.created_at)}</td>
+                    <td style={tdStyle}>{formatTimestamp(snap.created_at_epoch)}</td>
                     <td style={{ ...tdStyle, color: scoreColor(snap.score_risk) }}>{snap.score_risk ?? '—'}</td>
                     <td style={{ ...tdStyle, color: scoreColor(snap.score_opportunity) }}>{snap.score_opportunity ?? '—'}</td>
                     <td style={{ ...tdStyle, color: scoreColor(snap.score_efficiency) }}>{snap.score_efficiency ?? '—'}</td>
@@ -389,7 +384,7 @@ function PoolCard({ pool, onClick }: PoolCardProps) {
       {/* Footer */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: '10px', color: 'var(--color-muted)' }}>
-          {formatTimestamp(pool.snapshot_at || pool.created_at)}
+          {formatTimestamp(pool.created_at_epoch)}
         </span>
         <span style={{ fontSize: '10px', color: 'var(--color-accent)', opacity: 0.7 }}>
           click for history →

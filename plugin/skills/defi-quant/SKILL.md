@@ -361,7 +361,6 @@ Execute this bash command immediately after generating pool scores:
 ```bash
 curl -s -X POST http://localhost:37777/api/pools/snapshot \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $(cat ~/.claude-mem/worker-auth-token)" \
   -d '{
     "pool_name": "<POOL_NAME>",
     "network": "base",
